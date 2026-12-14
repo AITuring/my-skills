@@ -1,0 +1,42 @@
+# My Skills
+
+长卷导览、画作拼接验收和界面设计工具集。每个技能都是 [skills](skills) 下的独立目录。
+
+## 书画与影像
+
+| 技能 | 用途 |
+| --- | --- |
+| [handscroll-video](skills/handscroll-video/SKILL.md) | 将长卷制作成竖屏导览，随讲解移动镜头、标注人物、推近细节，导出视频、配音与字幕 |
+| [artwork-mosaic-validation](skills/artwork-mosaic-validation/SKILL.md) | 在 raw-editor 项目中检查素材完整性、拼接质量、重复运行的一致性与实际画面 |
+
+例如，向 Codex 提出下面的请求。
+
+> 用 $handscroll-video 把这幅长卷做成从右向左缓慢展开的竖屏导览。用青年男声，先做一段带字幕和人物标注的样片。
+
+长卷技能附有 [分镜样例](skills/handscroll-video/assets/example.json)、[渲染说明](skills/handscroll-video/references/production.md) 和 [配音与听校说明](skills/handscroll-video/references/voice.md)。内含合成青年男声的短参考音和逐字稿。原画、水印、字体及模型权重需自备。可直接使用已有录音。
+
+## 界面设计
+
+21 个设计技能来自 [Impeccable](https://github.com/pbakaus/impeccable/tree/e818c14ff11b55054ba917e8cacb74b8c3cbafd5/.claude/skills)。本仓库保存本机安装版本，20 份技能的元数据使用 `user-invocable` 拼写。建议一起保留 `frontend-design` 和 `teach-impeccable`，其他设计技能会引用它们。
+
+| 任务 | 技能 |
+| --- | --- |
+| 设计原则与项目背景 | `frontend-design`、`teach-impeccable` |
+| 评估与改进 | `audit`、`critique`、`polish`、`harden`、`optimize` |
+| 布局与系统 | `adapt`、`arrange`、`extract`、`normalize`、`typeset` |
+| 视觉与动效 | `animate`、`bolder`、`colorize`、`delight`、`overdrive`、`quieter` |
+| 内容与引导 | `clarify`、`distill`、`onboard` |
+
+第三方设计技能的 [Apache 2.0 许可](third-party/impeccable/LICENSE) 和 [版权声明](third-party/impeccable/NOTICE.md) 随仓库保留。
+
+## 在 Codex 中使用
+
+克隆仓库后，在仓库根目录运行以下命令安装长卷技能。已有同名目录时先对照本地修改。安装其他技能时替换目录名即可。
+
+```sh
+dest="${CODEX_HOME:-$HOME/.codex}/skills"
+mkdir -p "$dest"
+test ! -e "$dest/handscroll-video" && cp -R skills/handscroll-video "$dest/"
+```
+
+在新会话中输入 `$handscroll-video` 调用。

@@ -1,0 +1,4 @@
+interface:
+  display_name: "长卷视频与配音"
+  short_description: "从高清长卷制作竖屏导览，配青年男声、跟随标注、字幕与局部特写"
+  default_prompt: "用 $handscroll-video 把这幅长卷做成从右向左缓慢展开的竖屏导览，沿用青年男声，先做有字幕和标注的样片。"
