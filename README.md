@@ -8,6 +8,14 @@
 | --- | --- |
 | [handscroll-video](skills/handscroll-video/SKILL.md) | 将长卷制作成竖屏导览，随讲解移动镜头、标注人物、推近细节，导出视频、配音与字幕 |
 | [artwork-mosaic-validation](skills/artwork-mosaic-validation/SKILL.md) | 在 raw-editor 项目中检查素材完整性、拼接质量、重复运行的一致性与实际画面 |
+| [exhibit-label-photo-renaming](skills/exhibit-label-photo-renaming/SKILL.md) | 根据展牌、相邻照片和馆方记录，为博物馆照片生成有证据支持的文件名 |
+| [raw-editor-focus-stack-diagnosis](skills/raw-editor-focus-stack-diagnosis/SKILL.md) | 用真实素材定位 raw-editor 焦点堆栈拼接失败、裁切和模糊问题 |
+
+## 本地项目验证
+
+| 技能 | 用途 |
+| --- | --- |
+| [museum-docker-runtime-verify](skills/museum-docker-runtime-verify/SKILL.md) | 在实际运行的 Compose 服务中验证 museum-image-AI 的后端或页面修复 |
 
 例如，向 Codex 提出下面的请求。
 
