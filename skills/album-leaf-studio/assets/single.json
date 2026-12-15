@@ -1,0 +1,7 @@
+{
+  "width":2160, "height":3456, "brightness":1.18, "saturation":0.56,
+  "pages":[
+    {"image":"willow.jpg","crop":[217,29,258],"text":"柳荫牧笛图","font":"willow.ttf",
+     "x":0.083,"y":0.726,"step":0.085,"sizes":[0.075,0.076,0.082,0.071,0.068]}
+  ]
+}

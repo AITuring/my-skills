@@ -1,11 +1,12 @@
 # My Skills
 
-长卷导览、画作拼接验收和界面设计工具集。每个技能都是 [skills](skills) 下的独立目录。
+册页解说与海报、长卷导览、画作拼接验收和界面设计工具集。每个技能都是 [skills](skills) 下的独立目录。
 
 ## 书画与影像
 
 | 技能 | 用途 |
 | --- | --- |
+| [album-leaf-studio](skills/album-leaf-studio/SKILL.md) | 为册页写看画文案，复用 B 版自然男声生成旁白与字幕，制作单幅竖题海报和双画竖屏封面 |
 | [handscroll-video](skills/handscroll-video/SKILL.md) | 将长卷制作成竖屏导览，随讲解移动镜头、标注人物、推近细节，导出视频、配音与字幕 |
 | [artwork-mosaic-validation](skills/artwork-mosaic-validation/SKILL.md) | 在 raw-editor 项目中检查素材完整性、拼接质量、重复运行的一致性与实际画面 |
 | [exhibit-label-photo-renaming](skills/exhibit-label-photo-renaming/SKILL.md) | 根据展牌、相邻照片和馆方记录，为博物馆照片生成有证据支持的文件名 |
@@ -18,6 +19,10 @@
 | [museum-docker-runtime-verify](skills/museum-docker-runtime-verify/SKILL.md) | 在实际运行的 Compose 服务中验证 museum-image-AI 的后端或页面修复 |
 
 例如，向 Codex 提出下面的请求。
+
+> 用 $album-leaf-studio 给两幅册页分别写解说，用 B 版声音配音，再做一张 10∶16 竖版封面。
+
+册页技能内含合成参考音及逐字稿。可单独使用[配音脚本](skills/album-leaf-studio/references/voice.md)或[海报脚本](skills/album-leaf-studio/references/poster.md)，原画、字体和模型权重自备。
 
 > 用 $handscroll-video 把这幅长卷做成从右向左缓慢展开的竖屏导览。用青年男声，先做一段带字幕和人物标注的样片。
 

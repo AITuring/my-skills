@@ -1,0 +1,11 @@
+{
+  "width": 2700, "height": 4320, "overlap": 480,
+  "brightness": 1.17, "saturation": 0.56,
+  "seam": [0.44, 0.35, 0.79, 0.32],
+  "pages": [
+    {"image":"autumn.jpg", "crop":[82,154,370], "text":"秋郊归牧图", "font":"autumn.ttf",
+     "x":0.923, "y":0.084, "step":0.0585, "sizes":[0.0574,0.0557,0.0474,0.0541,0.0444]},
+    {"image":"willow.jpg", "crop":[75,74,400], "text":"柳荫牧笛图", "font":"willow.ttf",
+     "x":0.077, "y":0.257, "step":0.0585, "sizes":[0.0522,0.0496,0.0557,0.0474,0.0456]}
+  ]
+}
