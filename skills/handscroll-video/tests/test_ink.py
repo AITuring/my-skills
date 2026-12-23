@@ -17,6 +17,25 @@ class InkTest(unittest.TestCase):
                                .split('```json')[1].split('```')[0])
         self.shot['subs'] = [(i,i+1,c) for i,c in enumerate(self.shot['captions'],1)]
 
+    def test_seal_impression(self):
+        spec = (ROOT/'references/ink.md').read_text(encoding='utf8')
+        ink = json.loads(spec.split('```json')[2].split('```')[0])
+        validate_ink(dict(self.shot, ink=ink))
+        for invalid in [{'mode':'unknown'}, {'redness':-1}]:
+            with self.assertRaises(ValueError):
+                validate_ink(dict(self.shot, ink=dict(ink, **invalid)))
+        im = np.full((200,400,3), [150,170,190], np.uint8)
+        im[70:130,170:215] = [85,98,177]
+        im[90:107,184:202] = [150,170,190]  # negative space
+        im[75:128,205:211] = [39,43,50]  # overprinted ink
+        im[70:130,300:345] = [85,98,177]  # outside selection
+        for mode in ('seal','seal-gold'):
+            out = paint(im, dict(ink, mode=mode), [(ink['cues'][0]['polygons'],1)], 400,200,0,0)
+            self.assertGreater(out[83,181,2], 220)
+            self.assertEqual(bool(out[83,181,1] > 160), mode == 'seal-gold')
+            for x in (193,208,218,315):
+                self.assertLess(out[98,x,2], 115)
+
     def test_validation(self):
         read(ROOT/'assets/example.json')
         validate_ink(self.shot)

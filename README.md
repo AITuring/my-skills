@@ -7,7 +7,7 @@
 | 技能 | 用途 |
 | --- | --- |
 | [album-leaf-studio](skills/album-leaf-studio/SKILL.md) | 为册页写看画文案，复用 B 版自然男声生成旁白与字幕，制作单幅竖题海报和双画竖屏封面 |
-| [handscroll-video](skills/handscroll-video/SKILL.md) | 将长卷制作成竖屏导览，随讲解移动镜头、标注人物、推近细节、逐句高亮书法笔画，导出视频、配音与字幕 |
+| [handscroll-video](skills/handscroll-video/SKILL.md) | 将长卷制作成竖屏导览，随讲解移动镜头、标注人物、推近细节、高亮书法笔画与印章，导出视频、配音与字幕 |
 | [artwork-stitch](skills/artwork-stitch/SKILL.md) | 用总览和分区原片拼接书画，按实际采样定画布，精修细节并校验分块 BigTIFF 与 JPG |
 | [artwork-mosaic-validation](skills/artwork-mosaic-validation/SKILL.md) | 在 raw-editor 项目中检查素材完整性、拼接质量、重复运行的一致性与实际画面 |
 | [exhibit-label-photo-renaming](skills/exhibit-label-photo-renaming/SKILL.md) | 根据展牌、相邻照片和馆方记录，为博物馆照片生成有证据支持的文件名 |

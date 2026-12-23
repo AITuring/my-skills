@@ -19,11 +19,12 @@ def validate_ink(shot):
     check(isinstance(ink, dict), 'must be an object')
     check(type(ink.get('hold', False)) is bool, 'hold must be boolean')
     check(not ink.get('hold') or shot.get('zoom', 1) == 1, 'hold requires zoom 1')
+    check(ink.get('mode', 'ink') in ('ink', 'seal', 'seal-gold'), 'invalid mode')
     size = ink.get('size', [1, 1])
     check(isinstance(size, list) and len(size) == 2 and
           all(number(x) and x > 0 for x in size), 'needs a positive reference size')
     for name, default, limit in [('lead', .33, 2), ('contrast', 32, 255),
-                                 ('ceiling', 173, 255), ('dim', .48, 1)]:
+                                 ('ceiling', 173, 255), ('dim', .48, 1), ('redness', 11, 255)]:
         value = ink.get(name, default)
         check(number(value) and 0 <= value <= limit, f'invalid {name}')
     cues = ink.get('cues')
@@ -65,7 +66,7 @@ def active(shot, t, earliest, latest):
 
 
 def paint(view, ink, layers, sx, sy, tx, ty):
-    """Project full-image points with the camera, then isolate dark ink locally."""
+    """Project full-image points with the camera, then isolate brush ink or seal pigment."""
     import cv2
     import numpy as np
 
@@ -84,12 +85,22 @@ def paint(view, ink, layers, sx, sy, tx, ty):
     pad = math.ceil(58*u)
     roi = np.s_[max(0,y-pad):y+bh+pad, max(0,x-pad):x+bw+pad]
     crop = view[roi]
-    # Red seals can be dark in grayscale but are bright in the red channel.
-    red = crop[:,:,2].astype('f')
-    k = 2*round(22*u)+1
-    paper = cv2.GaussianBlur(cv2.dilate(red, np.ones((k,k),'uint8')), (0,0), 10*u)
-    q = np.clip((paper-red-ink.get('contrast',32))/58, 0, 1)
-    q *= np.clip((ink.get('ceiling',173)-red)/35, 0, 1)
+    mode = ink.get('mode', 'ink')
+    if mode == 'ink':
+        # Red seals can be dark in grayscale but are bright in the red channel.
+        red = crop[:,:,2].astype('f')
+        k = 2*round(22*u)+1
+        paper = cv2.GaussianBlur(cv2.dilate(red, np.ones((k,k),'uint8')), (0,0), 10*u)
+        q = np.clip((paper-red-ink.get('contrast',32))/58, 0, 1)
+        q *= np.clip((ink.get('ceiling',173)-red)/35, 0, 1)
+    else:
+        # Warm paper often has R > G > B. Measure excess red beyond that
+        # slope, suppressing neutral black strokes even over a red impression.
+        blue, green, red = cv2.split(crop.astype('f'))
+        excess = np.minimum(red-green, red-2*green+blue)
+        excess = cv2.GaussianBlur(excess, (0,0), max(.6, 1.4*u))
+        q = np.clip((excess-ink.get('redness',11))/24, 0, 1)
+        q *= np.clip((red-75)/60, 0, 1)
     q *= mask[roi] > 0
     _, labels, stats, _ = cv2.connectedComponentsWithStats(np.uint8(q > .045))
     q *= (stats[:,4] > max(1,round(16*u*u)))[labels]
@@ -98,9 +109,16 @@ def paint(view, ink, layers, sx, sy, tx, ty):
     amount = mask[roi].astype('f')/255
     opacity = float(amount[q > 0].max())
     q *= amount
-    glow = cv2.GaussianBlur(q,(0,0),7*u)[:,:,None]
+    glow = cv2.GaussianBlur(q,(0,0),(7 if mode == 'ink' else 4)*u)[:,:,None]
     out = cv2.convertScaleAbs(view, alpha=1-opacity*(1-ink.get('dim',.48)))
-    base = out[roi] + glow*np.float32([2,50,91])
-    gold = np.float32([143,219,255]) + (crop.astype('f')-84)*.28
-    out[roi] = np.clip(base+(gold-base)*q[:,:,None],0,255).astype('uint8')
+    if mode == 'seal':
+        base = out[roi] + glow*np.float32([2,22,68])
+        lit = np.float32([52,72,238]) + (red[:,:,None]-180)*.55
+    else:
+        base = out[roi] + glow*np.float32([2,50,91])
+        if mode == 'seal-gold':
+            lit = np.float32([143,219,255]) + (red[:,:,None]-180)*.55
+        else:
+            lit = np.float32([143,219,255]) + (crop.astype('f')-84)*.28
+    out[roi] = np.clip(base+(lit-base)*q[:,:,None],0,255).astype('uint8')
     return out
