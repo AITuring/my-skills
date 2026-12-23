@@ -7,7 +7,7 @@
 | 技能 | 用途 |
 | --- | --- |
 | [album-leaf-studio](skills/album-leaf-studio/SKILL.md) | 为册页写看画文案，复用 B 版自然男声生成旁白与字幕，制作单幅竖题海报和双画竖屏封面 |
-| [handscroll-video](skills/handscroll-video/SKILL.md) | 将长卷制作成竖屏导览，随讲解移动镜头、标注人物、推近细节，导出视频、配音与字幕 |
+| [handscroll-video](skills/handscroll-video/SKILL.md) | 将长卷制作成竖屏导览，随讲解移动镜头、标注人物、推近细节、逐句高亮书法笔画，导出视频、配音与字幕 |
 | [artwork-stitch](skills/artwork-stitch/SKILL.md) | 用总览和分区原片拼接书画，按实际采样定画布，精修细节并校验分块 BigTIFF 与 JPG |
 | [artwork-mosaic-validation](skills/artwork-mosaic-validation/SKILL.md) | 在 raw-editor 项目中检查素材完整性、拼接质量、重复运行的一致性与实际画面 |
 | [exhibit-label-photo-renaming](skills/exhibit-label-photo-renaming/SKILL.md) | 根据展牌、相邻照片和馆方记录，为博物馆照片生成有证据支持的文件名 |
@@ -29,7 +29,7 @@
 
 > 用 $handscroll-video 把这幅长卷做成从右向左缓慢展开的竖屏导览。用青年男声，先做一段带字幕和人物标注的样片。
 
-长卷技能附有 [分镜样例](skills/handscroll-video/assets/example.json)、[渲染说明](skills/handscroll-video/references/production.md) 和 [配音与听校说明](skills/handscroll-video/references/voice.md)。内含合成青年男声的短参考音和逐字稿。原画、水印、字体及模型权重需自备。可直接使用已有录音。
+长卷技能附有 [分镜样例](skills/handscroll-video/assets/example.json)、[渲染说明](skills/handscroll-video/references/production.md)、[书迹逐句高亮](skills/handscroll-video/references/ink.md) 和 [配音与听校说明](skills/handscroll-video/references/voice.md)。内含合成青年男声的短参考音和逐字稿。原画、水印、字体及模型权重需自备。可直接使用已有录音。
 
 ## 界面设计
 

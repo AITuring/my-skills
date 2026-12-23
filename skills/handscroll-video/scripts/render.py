@@ -3,6 +3,7 @@ import glob, argparse, math, subprocess as sp
 from functools import lru_cache
 from plan import read, Path
 from timeline import build
+from ink import active, paint
 
 def clamp(t,lo=0,hi=1):
     return min(hi,max(lo,t))
@@ -64,11 +65,19 @@ def movie(data,base,out,W,fps,frames):
     if not rtl:
         start,end = end,start
     knots = [(0,start)]
-    for s in shots:
+    for index, s in enumerate(shots):
         cx = clamp(s.get('center',s['at'][0]),left+span/2,right-span/2)
-        knots.append(((s['start']+s['end'])/2,cx))
+        if s.get('ink', {}).get('hold'):
+            # Dwell while reading. The pan to this passage belongs in the gap.
+            prev = shots[index-1]['end'] if index else 0
+            arrive = max(prev, s['start']-s['ink'].get('lead', .33))
+            knots.extend([(arrive, cx), (s['end'], cx)])
+        else:
+            knots.append(((s['start']+s['end'])/2,cx))
     knots.append((duration,end))
     for (t0,x0),(t1,x1) in zip(knots,knots[1:]):
+        if t1 <= t0:
+            continue
         speed = (x1-x0)/(t1-t0)/span
         if abs(speed)>.125 or (speed if rtl else -speed)>.005:
             print(f'Check camera at {t0:.1f}s: {speed:+.3f} view widths/sec',flush=True)
@@ -147,6 +156,19 @@ def movie(data,base,out,W,fps,frames):
         ex = min(src.shape[1],math.ceil(((W-tx)/sx-origin)*w)+2)
         mat = np.array([[sx/w,0,tx+(origin+ix/w)*sx],[0,sy/h,ty]])
         view = cv2.warpAffine(src[:,ix:ex],mat,(W,A),flags=cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)
+        # During silence, finish the previous highlight before leading the next.
+        for idx in ([i-1, i] if i and t < a else [i]):
+            shot = shots[idx]
+            if "ink" not in shot:
+                continue
+            prev = shots[idx-1]["end"] if idx else 0
+            nxt = shots[idx+1] if idx+1 < len(shots) else None
+            stop = nxt["start"] if nxt else duration
+            if nxt and "ink" in nxt:
+                stop = max(shot["end"], stop-nxt["ink"].get("lead", .33))
+            layers = list(active(shot, t, prev, stop))
+            if layers:
+                view = paint(view, shot["ink"], layers, sx, sy, tx, ty)
         im = Image.new('RGB',(W,H),'#2f231c')
         im.paste(Image.fromarray(cv2.cvtColor(view,cv2.COLOR_BGR2RGB)))
         if wm:

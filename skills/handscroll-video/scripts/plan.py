@@ -1,5 +1,6 @@
 """Shared storyboard checks and content-based audio cache."""
 import json, re, hashlib
+from ink import validate_ink
 from pathlib import Path
 
 ASSETS = Path(__file__).resolve().parent.parent / 'assets'
@@ -20,6 +21,7 @@ def read(plan):
         parts = s['captions']
         if not isinstance(parts, list) or not parts or any(not p.strip() or '\n' in p for p in parts):
             raise ValueError(f'{key}: captions must be a non-empty array of single lines')
+        validate_ink(s)
         if not s.get('spoken'):
             s['spoken'] = ''.join(t if i==len(parts)-1 or t[-1] in '。，、！？；：…' else t+'，' for i,t in enumerate(parts))
         for pt in ['at', 'focus']:
