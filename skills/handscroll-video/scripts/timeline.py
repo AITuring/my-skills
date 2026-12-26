@@ -52,7 +52,7 @@ def stamp(t):
     ms = round(t*1000)
     return f'{ms//3600000:02d}:{ms//60000%60:02d}:{ms//1000%60:02d},{ms%1000:03d}'
 
-def build(data,folder,cache,out,fps):
+def build(data,folder,cache,out,fps,closing=0):
     digest = reference(data,folder)[2]
     shots = data['shots']
     lines,chapters,report = [],[],[]
@@ -79,7 +79,7 @@ def build(data,folder,cache,out,fps):
             mix.writeframes((y*32767).astype('<i2').tobytes())
             report.append(dict(id=s['id'],start=a,end=n/SR,cps=round(chars*SR/len(y),2),
                                audio=path.name,captions=s['subs']))
-        frames = int(np.ceil((n/SR+data.get('tail',1.6))*fps))
+        frames = int(np.ceil((n/SR+data.get('tail',1.6))*fps)) + closing
         mix.writeframes(bytes(2*(round(frames*SR/fps)-n)))
     (out/'timeline.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
     (out/'subtitles.srt').write_text(''.join(f'{i+1}\n{stamp(a)} --> {stamp(b)}\n{t}\n\n'

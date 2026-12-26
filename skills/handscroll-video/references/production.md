@@ -1,5 +1,9 @@
 # 分镜与命令
 
+## 片尾检查
+
+通用脚本用 scripts/endcard.py 生成居中图文，单独计算静音片尾，保留末句时长。导出后自动解码最后一帧并比对。定制片也要在最终封装后用 closing_card 和 check_last_frame 复核，另查最后 2 秒有无漏帧或重复。不要用最短音轨截断画面。
+
 ## 素材配置
 
 本机固定目录为 `~/.config/handscroll-video/`，存放 `watermark.png`、`zq.ttf`（朱雀仿宋）、`life2.wav`。素材单独保管，不上传到仓库。通用脚本自动读取。换机先配置这三项，或在计划中显式指定用户认可的对应路径。已有全套定稿录音时直接用各段 audio。样例沿用相同规则。定制渲染器也须执行 SKILL.md 的视频必备项。
@@ -29,7 +33,7 @@ python3.12 -B -c 'import cv2,numpy,PIL'
 | direction / bounds | rtl 默认，或 ltr。bounds 为本次扫描的左右界 [0,1]，默认全卷。样例 [0.93,1] 只走最右 7%，做全卷时移除 |
 | watermark / opacity | 必需的透明 PNG，默认 watermark.png，完整图文跨画区平滑移动，默认乘 0.23 |
 | font / label_font | 字幕和标注必用指定字体，默认均为朱雀仿宋 zq.ttf，缺失停止 |
-| tail / target_cps | 结尾停留秒数，默认 1.6。配音处理见 voice.md |
+| tail / target_cps | 正文末尾停留秒数，默认 1.6。视频另加固定 2 秒黑底居中 Logo，tail 为 0 也保留。配音处理见 voice.md |
 | shots | 按播放顺序排列。每段对应一份录音，可含多条字幕 |
 | id / at / captions | 必填。唯一英文、数字、下划线或连字符标识。at 为全图 [x/原宽,y/原高]，原点左上。captions 为非空的单行字幕数组。仅配音可给 at 填 [0.5,0.5] |
 | spoken / take / audio | 完整读稿、重录编号、指定本地 WAV，见 voice.md |

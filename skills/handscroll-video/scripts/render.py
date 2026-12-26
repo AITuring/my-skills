@@ -3,6 +3,7 @@ import argparse, math, subprocess as sp
 from functools import lru_cache
 from plan import read, Path, PROFILE
 from timeline import build
+from endcard import closing_card, check_last_frame, SECONDS
 from ink import active, paint
 
 def clamp(t,lo=0,hi=1):
@@ -28,11 +29,12 @@ def video_assets(data, base, width):
         wm = src.convert('RGBA')
         if src.format != 'PNG' or wm.getchannel('A').getextrema()[0] == 255:
             raise ValueError('Use a transparent watermark PNG')
+    card = closing_card(wm, width)
     wm.thumbnail((round(184*u),round(144*u)),Image.Resampling.LANCZOS)
     wm.putalpha(wm.getchannel('A').point(lambda x:round(x*opacity)))
     if not wm.getbbox():
         raise ValueError('Invisible watermark')
-    return str(label), str(font), wm
+    return str(label), str(font), wm, card
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
@@ -52,7 +54,8 @@ def main():
     if not a.audio_only:
         assets = video_assets(data,base,a.width)
     a.out.mkdir(exist_ok=True,parents=True)
-    frames = build(data,base,a.cache or base/'speech',a.out,a.fps)
+    closing = 0 if a.audio_only else SECONDS*a.fps
+    frames = build(data,base,a.cache or base/'speech',a.out,a.fps,closing)
     if not a.audio_only:
         movie(data,base,a.out,a.width,a.fps,frames,assets)
     print(a.out,frames,'frames,',round(frames/a.fps,3),'s')
@@ -63,7 +66,8 @@ def movie(data,base,out,W,fps,frames,assets):
     from PIL import Image,ImageDraw,ImageFont
     H,A = W*8//5,round(W*1406/1080)
     u = W/1080
-    duration = frames/fps
+    body = frames - SECONDS*fps
+    duration = body/fps
     src = cv2.imread(str(base/data['image']),cv2.IMREAD_COLOR)
     if src is None:
         raise ValueError('Cannot decode source image')
@@ -105,7 +109,7 @@ def movie(data,base,out,W,fps,frames,assets):
         speed = (x1-x0)/(t1-t0)/span
         if abs(speed)>.125 or (speed if rtl else -speed)>.005:
             print(f'Check camera at {t0:.1f}s: {speed:+.3f} view widths/sec',flush=True)
-    label_font, subtitle_font, wm = assets
+    label_font, subtitle_font, wm, card = assets
     paper,gold = '#fff7e2','#f7d89f'
     @lru_cache(256)
     def sprite(text,number=None,label=False):
@@ -210,18 +214,29 @@ def movie(data,base,out,W,fps,frames,assets):
            '-pix_fmt','yuv420p','-c:a','copy','-movflags','+faststart',str(out/'film.mp4')]
     with sp.Popen(cmd,stdin=sp.PIPE) as proc:
         i = j = 0
-        for k in range(frames):
+        fade = min(.72, max(0, duration-shots[-1]['end']))
+        for k in range(body):
             t = k/fps
             while j+2<len(knots) and t>=knots[j+1][0]:
                 j += 1
             while i+1<len(shots) and t>=shots[i]['end']:
                 i += 1
-            proc.stdin.write(draw(t,i,j).tobytes())
+            frame = draw(t,i,j)
+            if fade and t >= duration-fade:
+                gain = ease((duration-t)/fade)
+                frame = frame.point(lambda x: round(x*gain))
+            proc.stdin.write(frame.tobytes())
+        still = card.tobytes()
+        for _ in range(SECONDS*fps):
+            proc.stdin.write(still)
         proc.stdin.close()
         if proc.wait():
             raise RuntimeError('Encoding failed')
     sp.run(['ffmpeg','-v','error','-xerror','-i',str(out/'film.mp4'),'-map','0:v','-map','0:a',
             '-f','null','-'],check=True)
+
+    check_last_frame(out/"film.mp4", card)
+
 
 if __name__=='__main__':
     main()
