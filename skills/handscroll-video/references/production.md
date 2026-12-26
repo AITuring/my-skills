@@ -1,5 +1,9 @@
 # 分镜与命令
 
+## 素材配置
+
+本机固定目录为 `~/.config/handscroll-video/`，存放 `watermark.png`、`zq.ttf`（朱雀仿宋）、`life2.wav`。素材单独保管，不上传到仓库。通用脚本自动读取。换机先配置这三项，或在计划中显式指定用户认可的对应路径。已有全套定稿录音时直接用各段 audio。样例沿用相同规则。定制渲染器也须执行 SKILL.md 的视频必备项。
+
 ## 环境
 
 将 K 设为当前 SKILL.md 所在的绝对路径，P 设为本次工程目录。以下命令采用已安装位置。在工程内执行，脚本不需要向技能目录写入文件。
@@ -23,8 +27,8 @@ python3.12 -B -c 'import cv2,numpy,PIL'
 |---|---|
 | image | 无字、方向正确、已处理色彩的高清图。单独音频可省略 |
 | direction / bounds | rtl 默认，或 ltr。bounds 为本次扫描的左右界 [0,1]，默认全卷。样例 [0.93,1] 只走最右 7%，做全卷时移除 |
-| watermark / opacity | 可选透明 PNG，默认乘 0.23。无素材时不自行添加品牌 |
-| font / label_font | 可选中文字体文件路径，分别用于字幕和标注。默认查找苹方、宋体或 Noto CJK |
+| watermark / opacity | 必需的透明 PNG，默认 watermark.png，完整图文跨画区平滑移动，默认乘 0.23 |
+| font / label_font | 字幕和标注必用指定字体，默认均为朱雀仿宋 zq.ttf，缺失停止 |
 | tail / target_cps | 结尾停留秒数，默认 1.6。配音处理见 voice.md |
 | shots | 按播放顺序排列。每段对应一份录音，可含多条字幕 |
 | id / at / captions | 必填。唯一英文、数字、下划线或连字符标识。at 为全图 [x/原宽,y/原高]，原点左上。captions 为非空的单行字幕数组。仅配音可给 at 填 [0.5,0.5] |

@@ -3,7 +3,8 @@ import json, re, hashlib
 from ink import validate_ink
 from pathlib import Path
 
-ASSETS = Path(__file__).resolve().parent.parent / 'assets'
+PROFILE = Path.home()/'.config'/'handscroll-video'
+LIFE_TEXT = '先看秋郊归牧图，水边有位老翁，正骑着牛往家走。你看这儿，他手里还拿着根树枝。'
 
 def read(plan):
     data = json.loads(plan.read_text(encoding='utf-8'))
@@ -35,12 +36,16 @@ def read(plan):
     return data
 
 def reference(data, folder):
-    if 'reference' in data:
-        p = folder/data['reference']
-        text = data['reference_text']
+    if all('audio' in s for s in data.get('shots', [])) and data.get('shots'):
+        return None, '', ''
+    if 'reference' in data or 'reference_text' in data:
+        if not data.get('reference') or not data.get('reference_text','').strip():
+            raise ValueError('Provide reference and matching reference_text together')
+        p, text = folder/data['reference'], data['reference_text']
     else:
-        p = ASSETS/'youth.wav'
-        text = (ASSETS/'youth.txt').read_text(encoding='utf-8').strip()
+        p, text = PROFILE/'life2.wav', LIFE_TEXT
+    if not p.is_file() or not p.stat().st_size:
+        raise FileNotFoundError(f'Missing required reference voice: {p}')
     return p, text, hashlib.sha256(p.read_bytes()+text.encode()).hexdigest()
 
 def audio_path(folder, cache, s, ref):

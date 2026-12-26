@@ -2,7 +2,7 @@
 
 ## 音色与本地模型
 
-assets/youth.wav 是《八十七神仙卷》定稿使用的原创合成参考音，配套逐字稿在 assets/youth.txt。声音由 Qwen3-TTS VoiceDesign 生成，风格为约 25 岁的青年男讲解员，清朗、温和、有底气，像在展厅里为身旁的一位朋友讲画。脚本用 Base 模型按这段声音生成新句子。无需另下 VoiceDesign。其他音色可在计划顶层同时指定有权使用的 reference 和准确的 reference_text。
+配音使用本地 Qwen3-TTS Base 和固定目录的 life2.wav。参考音与逐字稿必须配对，见 scripts/plan.py。assets/youth.wav 是旧工程参考音，仅在用户明确指定时连同 assets/youth.txt 使用。更换音色须提供获准使用的 reference 和准确的 reference_text，禁止自动回退。
 
 在 Apple Silicon 上沿用 [分镜与命令](production.md) 里的 K 和 P。MLX 需要可用的 Metal 设备。激活装有配音依赖的环境，将 QWEN3_TTS_BASE 设为模型目录的绝对路径。
 

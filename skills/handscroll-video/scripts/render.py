@@ -1,7 +1,7 @@
 """Render portrait scroll video, narration, chapters and SRT from one storyboard."""
-import glob, argparse, math, subprocess as sp
+import argparse, math, subprocess as sp
 from functools import lru_cache
-from plan import read, Path
+from plan import read, Path, PROFILE
 from timeline import build
 from ink import active, paint
 
@@ -11,6 +11,28 @@ def clamp(t,lo=0,hi=1):
 def ease(t):
     t = clamp(t)
     return t*t*(3-2*t)
+
+def video_assets(data, base, width):
+    from PIL import Image, ImageFont
+    u = width/1080
+    font = base/data.get('font', PROFILE/'zq.ttf')
+    label = base/data.get('label_font', font)
+    for path in (font, label):
+        if not path.is_file():
+            raise FileNotFoundError(f'Missing required font: {path}')
+        print('Font:', ImageFont.truetype(str(path), 32).getname(), path)
+    opacity = data.get('opacity', .23)
+    if not 0 < opacity <= 1:
+        raise ValueError('Watermark opacity must be in (0,1]')
+    with Image.open(base/data.get('watermark', PROFILE/'watermark.png')) as src:
+        wm = src.convert('RGBA')
+        if src.format != 'PNG' or wm.getchannel('A').getextrema()[0] == 255:
+            raise ValueError('Use a transparent watermark PNG')
+    wm.thumbnail((round(184*u),round(144*u)),Image.Resampling.LANCZOS)
+    wm.putalpha(wm.getchannel('A').point(lambda x:round(x*opacity)))
+    if not wm.getbbox():
+        raise ValueError('Invisible watermark')
+    return str(label), str(font), wm
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
@@ -27,13 +49,15 @@ def main():
         p.error('Width must be a multiple of 10 >= 320, fps must be 1..60')
     if a.out.exists() and any(a.out.iterdir()):
         p.error('Choose a new output directory to preserve previous renders')
+    if not a.audio_only:
+        assets = video_assets(data,base,a.width)
     a.out.mkdir(exist_ok=True,parents=True)
     frames = build(data,base,a.cache or base/'speech',a.out,a.fps)
     if not a.audio_only:
-        movie(data,base,a.out,a.width,a.fps,frames)
+        movie(data,base,a.out,a.width,a.fps,frames,assets)
     print(a.out,frames,'frames,',round(frames/a.fps,3),'s')
 
-def movie(data,base,out,W,fps,frames):
+def movie(data,base,out,W,fps,frames,assets):
     import cv2
     import numpy as np
     from PIL import Image,ImageDraw,ImageFont
@@ -81,18 +105,7 @@ def movie(data,base,out,W,fps,frames):
         speed = (x1-x0)/(t1-t0)/span
         if abs(speed)>.125 or (speed if rtl else -speed)>.005:
             print(f'Check camera at {t0:.1f}s: {speed:+.3f} view widths/sec',flush=True)
-    def fontpath(key,patterns):
-        if key in data:
-            return str(base/data[key])
-        for pattern in patterns:
-            found = glob.glob(pattern)
-            if found:
-                return found[0]
-        raise ValueError(f'Specify CJK font path in {key}')
-    fall = ['/usr/share/fonts/**/NotoSansCJK-Regular.ttc','/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc']
-    song = fontpath('label_font',['/System/Library/Fonts/Supplemental/Songti.ttc']+fall)
-    ping = fontpath('font',['/System/Library/AssetsV2/com_apple_MobileAsset_Font*/*/AssetData/PingFang.ttc',
-                             '/System/Library/Fonts/PingFang.ttc']+fall+[song])
+    label_font, subtitle_font, wm = assets
     paper,gold = '#fff7e2','#f7d89f'
     @lru_cache(256)
     def sprite(text,number=None,label=False):
@@ -100,7 +113,7 @@ def movie(data,base,out,W,fps,frames):
         margin = round(12*u)
         extra = round(66*u) if number is not None else 0
         while True:
-            font = ImageFont.truetype(song if label else ping,size)
+            font = ImageFont.truetype(label_font if label else subtitle_font,size)
             tw = math.ceil(font.getlength(text))
             if tw+extra<=W*.90:
                 break
@@ -116,18 +129,12 @@ def movie(data,base,out,W,fps,frames):
             x = margin+round(25*u)
             r = round(25*u)
             d.rounded_rectangle((x-r,y-r,x+r,y+r),radius=2,fill='#923c27',outline=gold,width=max(1,round(u)))
-            d.text((x,y),str(number).zfill(2),font=ImageFont.truetype(song,round(29*u)),fill=paper,anchor='mm')
+            d.text((x,y),str(number).zfill(2),font=ImageFont.truetype(label_font,round(29*u)),fill=paper,anchor='mm')
         d.text((extra+margin,y),text,font=font,fill=paper,anchor='lm',stroke_width=max(1,round(2*u)),
                stroke_fill=(47,28,16,210))
         if label:
             d.line((margin,sh-3,sw-margin,sh-3),fill=gold,width=max(1,round(2*u)))
         return im
-    wm = None
-    if data.get('watermark'):
-        wm = Image.open(base/data['watermark']).convert('RGBA')
-        wm.thumbnail((round(165*u),round(144*u)),Image.Resampling.LANCZOS)
-        alpha = clamp(data.get('opacity',.23))
-        wm.putalpha(wm.getchannel('A').point(lambda x:round(x*alpha)))
     def overlay(im,layer,x,y,opacity=1):
         if opacity<1:
             layer = layer.copy()
@@ -171,8 +178,8 @@ def movie(data,base,out,W,fps,frames):
                 view = paint(view, shot["ink"], layers, sx, sy, tx, ty)
         im = Image.new('RGB',(W,H),'#2f231c')
         im.paste(Image.fromarray(cv2.cvtColor(view,cv2.COLOR_BGR2RGB)))
-        if wm:
-            overlay(im,wm,W*(.50+.353*math.sin(.181*t-.6)),A*(.794+.113*math.sin(.227*t)))
+        overlay(im,wm,W*(.5+.35*math.sin(.177*t-.6)+.023*math.sin(.31*t)),
+                A*(.5+.36*math.sin(.227*t+1.1)+.045*math.sin(.126*t)))
         if a<=t<b:
             px,py = s['at'][0]*sx+tx,s['at'][1]*sy+ty
             if s.get('label') and not (8*u<px<W-8*u and 8*u<py<A-8*u) and not s.get('_warn'):
