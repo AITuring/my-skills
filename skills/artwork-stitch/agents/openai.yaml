@@ -1,4 +1,4 @@
 interface:
-  display_name: "书画原片拼接与精修"
-  short_description: "从分区拍摄的 RAW 或 JPG 拼接书画，校正透视并交付原尺寸母版"
-  default_prompt: "用 $artwork-stitch 拼接这组书画原片，保留绢纹和细笔，输出 16 位 BigTIFF 和全尺寸 JPG。"
+  display_name: "书画拼接、精修与归档"
+  short_description: "跨盘找原片，拼接画心和全卷，比较清晰度，核验归档并按授权整理用片"
+  default_prompt: "用 $artwork-stitch 找齐这件作品的原片，拼出清晰的画心和全卷，外盘归档时同时保留 JPG、16 位 TIFF 和拼接记录。"

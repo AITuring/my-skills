@@ -87,7 +87,11 @@ def plan(args):
     items, densities = [], []
     for i, path in enumerate(sources):
         print("register", i, path.name, flush=True)
+        st = path.stat()
         rgb = decode(path)
+        end = path.stat()
+        require((st.st_dev,st.st_ino,st.st_size,st.st_mtime_ns) ==
+                (end.st_dev,end.st_ino,end.st_size,end.st_mtime_ns), f"Source changed: {path}")
         h, w = rgb.shape[:2]
         if i == 0:
             ref = features(rgb)
@@ -101,7 +105,8 @@ def plan(args):
         density = abs(np.linalg.det(center[1:]-center[0])) ** -.5
         densities.append(density)
         np.save(folder/f"{i}.npy", rgb)
-        items.append(dict(cache=f"{i}.npy", source=path.name, width=w, height=h,
+        items.append(dict(cache=f"{i}.npy", source=path.name, path=str(path),
+                          bytes=st.st_size, mtime_ns=st.st_mtime_ns, width=w, height=h,
                           density=density, matrix=H.tolist(), **report))
         del rgb
     # Keep the overview's framing. Proxies influence matching only.
@@ -155,12 +160,12 @@ def refine(rgb, amount):
     return rgb + (amount*gate*np.clip(adj, -9, 9))[:, :, None]
 
 
-def tile(frames, x, y, width, height, amount, canvas):
+def tile(frames, x, y, width, height, amount, canvas, counts):
     pad = 64
     h, w = height+2*pad, width+2*pad
     total = np.zeros((h, w, 3), 'f')
     den = np.zeros((h, w), 'f')
-    for src, matrix, bounds, weight in frames:
+    for i, (src, matrix, bounds, weight) in enumerate(frames):
         left, top, right, bottom = bounds
         if right < x-pad or bottom < y-pad or left >= x+width+pad or top >= y+height+pad:
             continue
@@ -182,6 +187,7 @@ def tile(frames, x, y, width, height, amount, canvas):
         band = blur(gray, 1.2)-blur(gray, 3.6)
         score = cv.blur(band*band, (33, 33))
         alpha *= weight*(1+np.minimum(score, 80)/8)**1.4
+        counts[i] += int(np.count_nonzero(alpha[pad:-pad, pad:-pad] > 0))
         total += rgb*alpha[:, :, None]
         den += alpha
     core = np.s_[pad:-pad, pad:-pad]
@@ -220,14 +226,17 @@ def render(args):
         require(src.shape == (h,w,3) and src.dtype == np.uint16, "Incorrect cache")
         M = np.array(item["matrix"], float)
         box = project(M, [[-.5,-.5],[w-.5,-.5],[w-.5,h-.5],[-.5,h-.5]])
-        frames.append((src, M, [*box.min(0), *box.max(0)], item.get("weight", .12 if not i else 1.)))
+        weight = item.get("weight", .12 if not i else 1.)
+        require(np.isfinite(weight) and weight >= 0, "Invalid weight")
+        frames.append((src, M, [*box.min(0), *box.max(0)], weight))
     args.out.mkdir(parents=True, exist_ok=False)
     master = args.out/"master.tif.part"
     hashes = []
+    counts = [0] * len(frames)
     def tiles():
         for y in range(0,H,TILE):
             for x in range(0,W,TILE):
-                a = tile(frames, x, y, min(TILE,W-x), min(TILE,H-y), args.amount, (W,H))
+                a = tile(frames, x, y, min(TILE,W-x), min(TILE,H-y), args.amount, (W,H), counts)
                 hashes.append(digest(a))
                 yield a
                 time.sleep(.04)
@@ -273,6 +282,12 @@ def render(args):
             jpg.rename(args.out/"full.jpg")
     master.rename(args.out/"master.tif")
     (args.out/"tiles.sha256").write_text("\n".join(hashes)+"\n")
+    usage = dict(width=W, height=H, amount=args.amount,
+                 sources=[v.get("path") for v,n in zip(doc["frames"],counts) if n],
+                 basis=[{k:v.get(k) for k in ("path","bytes","mtime_ns")}
+                        for v,n in zip(doc["frames"],counts) if n],
+                 core_pixels=counts, plan_sha256=hashlib.sha256((args.work/"plan.json").read_bytes()).hexdigest())
+    (args.out/"contributors.json").write_text(json.dumps(usage, ensure_ascii=False, indent=2),encoding="utf8")
     print("Verified",len(hashes),"tiles",W,H)
 
 
