@@ -77,6 +77,8 @@ def verify_one(p, item):
 
 def entries(doc, root, jpg):
     if root.parts[:2] == ('/', 'Volumes'):
+        require(len(root.parts) > 3 and not root.is_mount(),
+                '请在外盘根目录下指定作品文件夹，不能直接归档到盘根目录')
         require(not jpg, '外盘归档必须保留 JPG、TIFF 和拼接记录，不能使用 --jpg-only')
         images = [Path(i['name']) for i in doc['files'] if i['type']=='image']
         records = [Path(i['name']) for i in doc['files'] if i['type']=='record']

@@ -16,7 +16,7 @@
 
 ```sh
 FINAL="$PWD/outputs/定稿"
-TARGET="$VOLUME/$ARTWORK"
+TARGET="${VOLUME:?请指定外盘挂载点}/${ARTWORK:?请指定作品文件夹名}"
 python3 "$SKILL/scripts/archive.py" seal "$PWD/work/seal.json" "$FINAL" \
   --images 画心.jpg 画心.tif 全卷.jpg 全卷.tif \
   --records 拼接记录/制作说明.md 拼接记录/用片.csv 拼接记录/参数日志.zip 拼接记录/成片校验.sha256
